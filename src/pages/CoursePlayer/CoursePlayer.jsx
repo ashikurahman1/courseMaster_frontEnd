@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchCourseById } from "../../store/slices/coursesSlice";
 import { completeLessonAsync, fetchMyEnrollments } from "../../store/slices/enrollmentSlice";
@@ -51,12 +51,11 @@ export default function CoursePlayer() {
     const [selectedModule, setSelectedModule] = useState(0);
     const [selectedLesson, setSelectedLesson] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
 
     const { currentCourse } = useSelector((state) => state.courses);
 
     useEffect(() => {
-        dispatch(fetchCourseById(id)).then(() => setLoading(false));
-
         const fetchEnrollment = async () => {
             try {
                 const res = await getMyEnrollments();
@@ -64,9 +63,11 @@ export default function CoursePlayer() {
                 setEnrollment(userEnroll);
             } catch (err) {
                 console.error("Failed to load enrollment:", err);
+                setError("Failed to load your enrollment. Please refresh the page.");
             }
         };
-        fetchEnrollment();
+
+        Promise.all([dispatch(fetchCourseById(id)), fetchEnrollment()]).then(() => setLoading(false));
     }, [id, dispatch]);
 
     const handleMarkComplete = async () => {
@@ -77,6 +78,7 @@ export default function CoursePlayer() {
         if (!currentLesson) return;
 
         try {
+            setError(null);
             const result = await dispatch(
                 completeLessonAsync({
                     enrollmentId: enrollment._id,
@@ -96,6 +98,7 @@ export default function CoursePlayer() {
             dispatch(fetchMyEnrollments());
         } catch (err) {
             console.error("Failed to mark lesson complete:", err);
+            setError("Failed to mark the lesson as complete. Please try again.");
         }
     };
 
@@ -111,8 +114,22 @@ export default function CoursePlayer() {
         return <div className="alert alert-error">Course not found</div>;
     }
 
+    if (!enrollment) {
+        return (
+            <div className={`alert ${error ? "alert-error" : "alert-info"}`}>
+                <span>{error || "You need to enroll in this course to access its lessons."}</span>
+                {!error && (
+                    <Link to={`/courses/${id}`} className="btn btn-sm btn-primary">
+                        View Course
+                    </Link>
+                )}
+            </div>
+        );
+    }
+
     const module = currentCourse.syllabus?.[selectedModule];
     const lesson = module?.lessons?.[selectedLesson];
+    const isLessonCompleted = !!lesson && !!enrollment.progress?.completedLessons?.includes(lesson._id);
 
     return (
         <div className="container mx-auto px-2 sm:px-4 py-2 sm:py-4">
@@ -135,13 +152,19 @@ export default function CoursePlayer() {
                         </div>
                     </div>
 
+                    {error && (
+                        <div className="alert alert-error">
+                            <span>{error}</span>
+                        </div>
+                    )}
+
                     {lesson?.videoUrl && (
                         <div className="card bg-base-100 shadow">
                             <div className="card-body p-3 sm:p-6">
                                 <h3 className="card-title text-base sm:text-lg md:text-xl break-words">{lesson.title}</h3>
                                 <div className="bg-base-300 rounded overflow-hidden mt-2 sm:mt-4">
                                     <iframe
-                                        style={{ height: '700px', width: '300px' }}
+                                        className="w-full aspect-video"
                                         src={convertToEmbedUrl(lesson.videoUrl)}
                                         title={lesson.title}
                                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -152,10 +175,10 @@ export default function CoursePlayer() {
 
                                 <button
                                     onClick={handleMarkComplete}
-                                    disabled={!!enrollment?.progress?.completedLessons?.includes(lesson)}
-                                    className={`btn btn-sm sm:btn-md ${enrollment?.progress?.completedLessons?.includes(lesson) ? "btn-disabled" : "btn-success"} mt-3 sm:mt-4 w-full sm:w-auto`}
+                                    disabled={isLessonCompleted}
+                                    className={`btn btn-sm sm:btn-md ${isLessonCompleted ? "btn-disabled" : "btn-success"} mt-3 sm:mt-4 w-full sm:w-auto`}
                                 >
-                                    {enrollment?.progress?.completedLessons?.includes(lesson) ? "Completed ✓" : "✓ Mark as Complete"}
+                                    {isLessonCompleted ? "Completed ✓" : "✓ Mark as Complete"}
                                 </button>
                             </div>
                         </div>
@@ -189,6 +212,7 @@ export default function CoursePlayer() {
 
                     {lesson?.assignmentPrompt && (
                         <AssignmentSubmission
+                            key={lesson._id}
                             courseId={id}
                             lessonId={lesson._id}
                             prompt={lesson.assignmentPrompt}
@@ -199,6 +223,7 @@ export default function CoursePlayer() {
 
                     {lesson?.quiz && lesson.quiz.length > 0 && (
                         <QuizInterface
+                            key={lesson._id}
                             quiz={lesson.quiz}
                             courseId={id}
                             lessonId={lesson._id}
@@ -572,14 +597,17 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
         // Just show a warning if they've already submitted
         if (submitted && previousSubmission) {
             const confirmRetake = window.confirm(
-                "You have already submitted this quiz. Do you want to submit again? Your new score will replace the previous one."
+                "You have already submitted this quiz. Do you want to retake it? Your new score will replace the previous one."
             );
             if (!confirmRetake) {
                 return;
             }
-            // Reset submission state to allow new submission
+            // Start a fresh attempt: clear the old result and let the student answer again
             setSubmitted(false);
             setPreviousSubmission(null);
+            setAnswers({});
+            setScore(0);
+            return;
         }
 
         // Validate all questions are answered
@@ -768,7 +796,7 @@ function QuizInterface({ quiz, courseId, lessonId, enrollment, onComplete }) {
                                         >
                                             <input
                                                 type="radio"
-                                                name="quiz-option"
+                                                name={`quiz-option-${qIdx}`}
                                                 checked={answers[qIdx] === oIdx}
                                                 onChange={() => {
                                                     if (!loading) {

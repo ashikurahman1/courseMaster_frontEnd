@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchCourseById } from "../../../store/slices/coursesSlice";
+import { fetchCourseById, clearCurrentCourse } from "../../../store/slices/coursesSlice";
 import { useNavigate, useParams } from "react-router-dom";
-import { updateCourseAsync } from "../../../store/slices/adminSlice";
+import { updateCourseAsync, clearError } from "../../../store/slices/adminSlice";
+import { toDateTimeLocal } from "../../../utils/date";
 
 export default function EditCourse() {
     const { id } = useParams();
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
-    const { currentCourse, detailLoading } = useSelector((state) => state.courses);
+    const { currentCourse, detailLoading, error: loadError } = useSelector((state) => state.courses);
     const { creating, error } = useSelector((state) => state.admin);
 
     const [form, setForm] = useState({
@@ -24,10 +25,11 @@ export default function EditCourse() {
     });
 
     useEffect(() => {
-        if (!currentCourse || currentCourse._id !== id) {
-            dispatch(fetchCourseById(id));
-        }
-    }, [dispatch, id, currentCourse]);
+        // Always load the latest version, so an old copy in the store is never edited
+        dispatch(fetchCourseById(id));
+        dispatch(clearError());
+        return () => dispatch(clearCurrentCourse());
+    }, [dispatch, id]);
 
     useEffect(() => {
         if (currentCourse) {
@@ -38,8 +40,9 @@ export default function EditCourse() {
                 price: currentCourse.price || 0,
                 category: currentCourse.category || "",
                 tags: (currentCourse.tags || []).join(", "),
-                batches: currentCourse.batches || [],
-                syllabus: currentCourse.syllabus || [],
+                // Redux state is read-only, so the form works on its own copy
+                batches: structuredClone(currentCourse.batches || []),
+                syllabus: structuredClone(currentCourse.syllabus || []),
             });
         }
     }, [currentCourse]);
@@ -102,6 +105,14 @@ export default function EditCourse() {
         return (
             <div className="flex justify-center py-12">
                 <span className="loading loading-spinner loading-lg"></span>
+            </div>
+        );
+    }
+
+    if (loadError && !currentCourse) {
+        return (
+            <div className="alert alert-error">
+                <span>{loadError}</span>
             </div>
         );
     }
@@ -434,7 +445,7 @@ export default function EditCourse() {
                                                                 />
                                                                 <input
                                                                     type="datetime-local"
-                                                                    value={lesson?.liveClassDate ? new Date(lesson.liveClassDate).toISOString().slice(0, 16) : ""}
+                                                                    value={toDateTimeLocal(lesson?.liveClassDate)}
                                                                     onChange={(e) => {
                                                                         const newSyllabus = form.syllabus.map((mod, mIdx) => {
                                                                             if (mIdx === modIdx) {

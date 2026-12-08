@@ -81,8 +81,7 @@ const enrollmentSlice = createSlice({
             })
             .addCase(fetchMyEnrollments.fulfilled, (state, action) => {
                 state.loading = false;
-                // Code-6 bug: action.payload is the array, but trying to access .data makes it undefined
-                state.enrollments = action.payload.data;
+                state.enrollments = action.payload || [];
             })
             .addCase(fetchMyEnrollments.rejected, (state, action) => {
                 state.loading = false;
@@ -92,7 +91,6 @@ const enrollmentSlice = createSlice({
                 state.error = null;
             })
             .addCase(completeLessonAsync.fulfilled, (state, action) => {
-                state.success = "Lesson marked complete!";
                 const updated = action.payload;
                 if (!updated) return;
                 const idx = state.enrollments.findIndex((e) => e._id === updated._id);

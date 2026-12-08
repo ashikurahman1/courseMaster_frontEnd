@@ -11,6 +11,7 @@ import AdminSidebar from "./AdminSidebar";
 
 export default function AdminDashboard() {
     const [me, setMe] = useState(null);
+    const [error, setError] = useState(null);
 
     useEffect(() => {
         const loadMe = async () => {
@@ -19,10 +20,19 @@ export default function AdminDashboard() {
                 setMe(res.data);
             } catch (err) {
                 console.error("Failed to load user:", err);
+                setError("Could not load your account. Please check your connection and refresh the page.");
             }
         };
         loadMe();
     }, []);
+
+    if (error) {
+        return (
+            <div className="alert alert-error">
+                <span>{error}</span>
+            </div>
+        );
+    }
 
     return (
         <AdminRoute me={me}>
@@ -40,7 +50,7 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* content area */}
-                <main className="flex-1 p-2 sm:p-4 lg:p-5 bg-base-100 w-full">
+                <main className="flex-1 p-2 sm:p-4 lg:p-5 pt-16 sm:pt-16 lg:pt-5 bg-base-100 w-full">
                     <Outlet />
                 </main>
 

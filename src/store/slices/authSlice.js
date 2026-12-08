@@ -37,7 +37,7 @@ export const getMeAsync = createAsyncThunk(
             const res = await getMe();
             return res.data;
         } catch (err) {
-            clearToken();
+            // The token is removed only on 401 (see api.js), not on network/server errors
             return rejectWithValue(err.response?.data?.message || "Failed to load user");
         }
     }
@@ -110,8 +110,8 @@ const authSlice = createSlice({
             .addCase(getMeAsync.rejected, (state) => {
                 state.loading = false;
                 state.user = null;
-                state.token = null;
-                state.isAuthenticated = false;
+                state.token = getToken();
+                state.isAuthenticated = !!state.token;
             });
     },
 });
