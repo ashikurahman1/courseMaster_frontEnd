@@ -1,7 +1,8 @@
 # CourseMaster - Frontend
-Live Link: https://course-master4981.netlify.app/
 
-Video link: https://drive.google.com/file/d/1vjMrBxr0-7xqjxMX2EBEBw30D_av1pOu/view
+> This is my bug-fixed copy of the [original CourseMaster project](https://github.com/Pullock4981/courseMaster_frontEnd), made for the Programming Hero Kaizen-7 bug fixing task. The original project belongs to its author.
+
+- Backend repository: https://github.com/ashikurahman1/courseMaster_Backend
 
 A modern E-learning platform frontend built with React, Redux Toolkit, and Tailwind CSS.
 
@@ -13,6 +14,14 @@ Pass: admin123
 **CourseMaster** is a full-featured E-learning platform where students can browse, purchase, and consume courses. The frontend provides an intuitive interface for students to enroll in courses, watch video lectures, complete assignments, and take quizzes. Administrators can manage courses, track enrollments, review assignments, and view analytics through a dedicated admin dashboard.
 
 This is the frontend application of the CourseMaster platform, built with modern React technologies and responsive design principles.
+
+## What I Fixed
+
+- Login session, blank student portal and one-click demo login
+- Course price, batch enrollment and enroll errors
+- Course player: video size, completed state, quiz answers and retake
+- Admin: course editing, live class time and Top Courses chart
+- Navbar, mobile menu, course cards and dark mode
 
 ## Technology Stack
 
@@ -56,7 +65,7 @@ Create a `.env` file in the root directory with the following variables (see `.e
 # Backend API Base URL
 VITE_API_BASE_URL=http://localhost:5000/api
 # For production, use your deployed backend URL:
-# VITE_API_BASE_URL=http://localhost:5000/api/api
+# VITE_API_BASE_URL=http://localhost:5000/api
 ```
 
 **Required Variables:**
